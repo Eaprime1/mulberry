@@ -26,5 +26,6 @@ why is grounded in the concept's world.
 | Guide | Covers |
 |---|---|
 | [Getting Started](getting-started.md) | First steps — clone, bootstrap, first quest |
+| [Rclone Setup & Safe Transfer](rclone-setup.md) | MULBERRY Google Drive copy-only setup, layered YAML workflow, built-in Web GUI |
 
 Add guides here as you create them.

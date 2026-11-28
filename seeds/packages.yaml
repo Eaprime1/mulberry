@@ -15,6 +15,7 @@ optional:
   - vim
   - python
   - openssh
+  - rclone   # Windows: winget install Rclone.Rclone (safe copy/list/check + built-in Web GUI)
 
 # Add new packages here as quests require them.
 # Group by arc if the list grows large.
