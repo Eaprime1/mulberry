@@ -1,24 +1,30 @@
 ﻿<#
 .SYNOPSIS
-    Launches rclone's built-in local Web GUI on loopback (127.0.0.1).
+    Launches a strictly read-only local browser UI for browsing an rclone remote on loopback (127.0.0.1).
 
 .DESCRIPTION
-    Zero-install UI for browsing remotes, inspecting mounts/stats, and running
-    copy transfers from a browser. Binds strictly to 127.0.0.1 and generates a
-    fresh ephemeral password each session so no credentials are stored in git.
+    Zero-install, conservation-safe browser explorer powered by `rclone serve http --read-only`.
+    Enforces read-only access at both the HTTP protocol layer (GET/HEAD browse & download only)
+    and rclone's VFS (`--read-only`), so remote files can never be deleted, moved, or overwritten
+    from the browser UI.
 
-    Conservation reminder: Inside the Web GUI Explorer, avoid Delete/Move actions;
-    use copy/download/browse only.
+    Binds strictly to 127.0.0.1 and generates a fresh ephemeral password each session so no
+    credentials are stored in git. For copying files into Drive, use `tools/rclone-safe.ps1`
+    (dry-run by default).
+
+.PARAMETER Remote
+    Remote (and optional subpath) to browse read-only (default: gdrive-penumbra:).
 
 .PARAMETER Port
     Local loopback port (default: 5572).
 
 .PARAMETER NoBrowser
-    Start the local Web GUI server without auto-opening the browser, and print the loopback URL.
+    Start the local read-only HTTP browser without auto-opening the default browser.
 #>
 
 [CmdletBinding()]
 param(
+    [string]$Remote = "gdrive-penumbra:",
     [int]$Port = 5572,
     [switch]$NoBrowser
 )
@@ -36,21 +42,28 @@ $bytes = New-Object byte[] 18
 $sessionPass = [Convert]::ToBase64String($bytes) -replace '[+/=]', ''
 
 $addr = "127.0.0.1:$Port"
-Write-Host "Starting rclone built-in Web GUI on http://$addr (loopback only)" -ForegroundColor Cyan
-Write-Host "Conservation rule: copy / browse / check ONLY. Never sync, delete, purge, rmdir, move, or dedupe." -ForegroundColor Yellow
-Write-Host "Press Ctrl+C in this window to stop the Web GUI." -ForegroundColor DarkGray
+$url = "http://$addr"
 
-$argsList = @(
-    'rcd',
-    '--rc-web-gui',
-    '--rc-addr', $addr,
-    '--rc-user', 'mulberry',
-    '--rc-pass', $sessionPass
-)
+Write-Host "Starting strictly READ-ONLY rclone browser for '$Remote' on $url (loopback only)" -ForegroundColor Cyan
+Write-Host "URL:              $url" -ForegroundColor Green
+Write-Host "Username:         mulberry" -ForegroundColor Green
+Write-Host "Session Password: $sessionPass" -ForegroundColor Green
+Write-Host "Mode:             READ-ONLY (browse/download only; use tools/rclone-safe.ps1 for dry-run/live copy)" -ForegroundColor Yellow
+Write-Host "Press Ctrl+C in this window to stop the browser server." -ForegroundColor DarkGray
 
-if ($NoBrowser) {
-    $argsList += '--rc-web-gui-no-open-browser'
-    Write-Host "Open manually: http://mulberry:$sessionPass@$addr" -ForegroundColor Green
+if (-not $NoBrowser) {
+    Start-Process $url
 }
 
+$argsList = @(
+    'serve', 'http', $Remote,
+    '--read-only',
+    '--addr', $addr,
+    '--user', 'mulberry',
+    '--pass', $sessionPass
+)
+
 & rclone @argsList
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
